@@ -166,8 +166,8 @@ h2.big span{color:var(--accent)}
 .vf i:nth-of-type(3){bottom:12px;left:12px;border-right:0;border-top:0}.vf i:nth-of-type(4){bottom:12px;right:12px;border-left:0;border-top:0}
 .vf-r{position:absolute;top:17px;left:46px;font:700 .64rem var(--f-b);letter-spacing:.22em;color:var(--accent)}
 .vf-t{position:absolute;bottom:16px;right:46px;font:500 .7rem var(--f-m);color:var(--muted)}
-.vf.ph{background:url(img/retrato.jpg) center/cover no-repeat,#12151c}
-.vf-e{position:absolute;left:40px;bottom:12px;margin:0;background:rgba(8,9,13,.7)}
+.vf i{filter:drop-shadow(0 0 2px rgba(0,0,0,.6))}.vf-r,.vf-t{text-shadow:0 1px 3px rgba(0,0,0,.75)}
+.vf.ph{background:url(img/ramom.jpg) center/cover no-repeat,#12151c}
 .bio{font-size:1.06rem;max-width:60ch;white-space:pre-line;color:var(--muted)}
 .svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
 .svc>*{background:var(--surface);border:1px solid var(--line);padding:20px;margin:0;display:grid;gap:8px;align-content:start;min-width:0}
@@ -505,6 +505,14 @@ const stepB=(n,title,desc,fm)=>{let L;const lh=fm.b*1.38,ind=fm.h2*.95;return{af
 /* imagens paradas do portfólio para a proposta; em arquivo aberto direto do disco o navegador bloqueia ler o canvas, então ali sai só o título */
 const PFIMG={};
 const pfImgs=()=>Promise.all(PF.map(d=>PFIMG[d[2]]||(PFIMG[d[2]]=new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src='pf/'+d[2]+'.jpg'}))));
+/* foto de "Quem faz" na proposta: mesmo arquivo do quadro da página inicial */
+let RIMG;const retImg=()=>RIMG||(RIMG=new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src='img/ramom.jpg'}));
+const aboutB=(im,bio,fm)=>{let L,H,pw,ph;const lh=fm.b*1.48,g=fm.b*1.1;return{after:fm.b*.9,
+  measure(c,w){pw=Math.round(w*(fm.cols===1?.38:.42));ph=pw*1.25;c.font=fo(400,fm.b,FB);L=bio?wrapT(c,bio,w-pw-g):[];H=Math.max(ph,L.length*lh);return H},
+  draw(c,x,y,w){c.fillStyle=SURF;c.fillRect(x,y,pw,ph);c.drawImage(im,x,y,pw,ph);c.strokeStyle=LINE;c.lineWidth=2;c.strokeRect(x,y,pw,ph);
+    const q=pw*.08,o=pw*.045;c.strokeStyle=PAPER;c.lineWidth=3;[[x+o,y+o,1,1],[x+pw-o,y+o,-1,1],[x+o,y+ph-o,1,-1],[x+pw-o,y+ph-o,-1,-1]].forEach(([a,b,dx,dy])=>{c.beginPath();c.moveTo(a,b+dy*q);c.lineTo(a,b);c.lineTo(a+dx*q,b);c.stroke()});
+    c.font=fo(700,fm.s*.8,FB);sp(c,3);c.fillStyle=GOLD;c.fillText('● REC',x+o+q*1.3,y+o+fm.s*.75);sp(c,0);
+    c.font=fo(400,fm.b,FB);c.fillStyle=INK;lines(c,L,x+pw+g,y,fm.b,lh)}}};
 const canvasOk=im=>{try{const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.drawImage(im,0,0,1,1);x.getImageData(0,0,1,1);return true}catch(e){return false}};
 const pfRow=(row,fm)=>{let H,T;const g=fm.b*.7,ts=fm.s*1.05,cs=fm.s*.9;return{after:fm.b*.6,
   measure(c,w){const cw=(w-2*g)/3;c.font=fo(700,ts,FD);T=row.map(r=>wrapT(c,r.d[0].toUpperCase(),cw).slice(0,2));H=cw+fm.b*.5+Math.max(...T.map(t=>t.length))*ts*1.3+cs*1.6;return H},
@@ -518,7 +526,7 @@ function buildBlocks(P,x,fm){const B=[],t=P.terms||{},tot=totalOf(P,x.sel),many=
   const H=l=>B.push(head(++n,l,fm)),body=s=>tx(s,{f:fo(400,fm.b,FB),fs:fm.b,lh:fm.b*1.48,after:fm.b*.8});
   H('O projeto');if(P.intro)B.push(body(P.intro));(P.facts||[]).filter(f=>f[0]&&f[1]).forEach(f=>B.push(kv(f[0],f[1],fm)));
   const sx=x.studio||{},dep=(sx.depo||[]).filter(d=>d[0]),por=(sx.portfolio||[]).filter(d=>d[1]),pim=x.pfi||[];
-  {H('Quem faz');if(sx.bio)B.push(body(sx.bio));
+  {H('Quem faz');if(x.ret)B.push(aboutB(x.ret,sx.bio||'',fm));else if(sx.bio)B.push(body(sx.bio));
     dep.forEach(d=>{B.push(tx('“'+d[0]+'”',{f:fo(500,fm.b*1.05,FB),fs:fm.b*1.05,lh:fm.b*1.55,pre:fm.b*.4,after:fm.b*.25}));B.push(tx(String(d[1]||'').toUpperCase(),{f:fo(600,fm.s,FD),fs:fm.s,lh:fm.s*1.7,col:CY,after:fm.b*.7}))});
     B.push(sub('Portfólio · vídeos completos no site',fm));for(let i=0;i<PF.length;i+=3)B.push(pfRow(PF.slice(i,i+3).map((d,k)=>({d,im:pim[i+k]})),fm));
     if(por.length){B.push(sub('Mais vídeos',fm));por.forEach(d=>B.push(kv(d[0]||'Vídeo',String(d[1]).replace(/^https?:\/\//,''),fm)))}}
@@ -563,7 +571,7 @@ function cover(P,x,fm){const[cv,c]=mk(fm),W=fm.w,Hh=fm.h,m=fm.m;c.fillStyle=PAPE
   c.font=fo(500,fm.s,FD);sp(c,2);c.fillStyle=MUT;c.fillText([x.studio.insta,x.studio.email].filter(Boolean).join('   ·   '),m,Hh-m);sp(c,0);
   c.fillStyle=MUT;c.textAlign='right';c.fillText(String(x.studio.tagline||''),W-m,Hh-m);c.textAlign='left';return cv}
 let fr;const fontsReady=()=>fr||(fr=Promise.race([Promise.all(['400 20px Montserrat','500 20px Montserrat','600 20px Montserrat','700 20px Montserrat','800 20px Montserrat',WM.w+' 40px '+WM.f].map(f=>document.fonts.load(f,'Orçamento R$ 0123'))).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]));
-async function renderSheets(P,x){await fontsReady();x={...x,pfi:(await pfImgs()).map(im=>im&&canvasOk(im)?im:null)};const fm=FM[x.orient],[,c0]=mk(fm),pages=layout(c0,buildBlocks(P,x,fm),fm),out=[cover(P,x,fm)],N=pages.length+1;
+async function renderSheets(P,x){await fontsReady();const ri=await retImg();x={...x,pfi:(await pfImgs()).map(im=>im&&canvasOk(im)?im:null),ret:ri&&canvasOk(ri)?ri:null};const fm=FM[x.orient],[,c0]=mk(fm),pages=layout(c0,buildBlocks(P,x,fm),fm),out=[cover(P,x,fm)],N=pages.length+1;
   pages.forEach((pg,i)=>{const[cv,c]=mk(fm);c.fillStyle=PAPER;c.fillRect(0,0,fm.w,fm.h);
     c.font=fo(500,fm.s,FMO);sp(c,2);c.fillStyle=MUT;c.fillText((String(x.studio.name||'')+' · ORÇAMENTO Nº '+P.num+' · V'+P.ver).toUpperCase(),fm.m,fm.m+fm.s);c.textAlign='right';c.fillText(String(x.client||'').toUpperCase(),fm.w-fm.m,fm.m+fm.s);c.textAlign='left';
     c.fillStyle=LINE;c.fillRect(fm.m,fm.m+fm.s*1.9,fm.w-2*fm.m,2);const fy=fm.h-fm.bot+fm.s*.6;c.fillRect(fm.m,fy,fm.w-2*fm.m,2);
@@ -656,7 +664,7 @@ function pfOpen(i){const d=PF[+i];if(!d)return;let dg=$('#pfd');
   if(dg.showModal){if(!dg.open)dg.showModal()}else dg.setAttribute('open','');$('.pfd-x',dg).focus()}
 function homeMore(){const st=pub(),por=(st.portfolio||[]).filter(d=>d[1]),dep=(st.depo||[]).filter(d=>d[0]),words=['Reels','YouTube','Cursos','Videoaulas','Eventos','Networking','Edição','Captação'];
   return'<div class="mq" aria-hidden="true"><div>'+[0,1].map(()=>words.map(w=>'<span>'+w+'</span>').join('')).join('')+'</div></div>'+
-   '<section class="band about"><div class="vf ph"><i></i><i></i><i></i><i></i><span class="vf-r">● REC</span><span class="vf-t">00:00:18:11</span><span class="ex vf-e">Exemplo</span></div><div class="stack"><p class="kick">Quem faz'+(st.bio?'':exTag)+'</p><h2 class="big">Do roteiro à <span>entrega</span>.</h2><p class="bio">'+esc(st.bio||EX.bio)+'</p></div></section>'+
+   '<section class="band about"><div class="vf ph"><i></i><i></i><i></i><i></i><span class="vf-r">● REC</span><span class="vf-t">00:00:18:11</span></div><div class="stack"><p class="kick">Quem faz'+(st.bio?'':exTag)+'</p><h2 class="big">Do roteiro à <span>entrega</span>.</h2><p class="bio">'+esc(st.bio||EX.bio)+'</p></div></section>'+
    '<section class="band"><p class="kick">O que eu faço</p><h2 class="big">Vídeo para <span>cada momento</span> do seu negócio</h2><div class="svc">'+
    [['Redes sociais e YouTube','Reels, cortes e vídeos para o canal, da captação à edição.'],['Cursos e videoaulas','Gravação e edição de aulas, com vinheta, letterings e o mesmo padrão do começo ao fim.'],['Cobertura de eventos','Corporativos, aniversários, feiras e encontros de networking.']].map((v,i)=>'<article><b>0'+(i+1)+'</b><h3>'+v[0]+'</h3><p>'+v[1]+'</p></article>').join('')+'</div></section>'+
    '<section class="band"><p class="kick">Portfólio</p><h2 class="big">Trabalhos <span>recentes</span></h2>'+pfReal()+(por.length?pfCards(por):'')+'</section>'+
