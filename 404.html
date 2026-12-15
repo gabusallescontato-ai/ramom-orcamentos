@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="origin">
+<title>Ramom Films · endereço novo</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://proposta.ramomfilms.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ramom Films">
+<meta property="og:url" content="https://proposta.ramomfilms.com/">
+<meta property="og:title" content="Ramom Films · Proposta de vídeo">
+<meta property="og:image" content="https://proposta.ramomfilms.com/img/og.jpg">
+<noscript><meta http-equiv="refresh" content="0;url=https://proposta.ramomfilms.com/"></noscript>
+<script>
+/* Item 254: ponte do endereço antigo para o domínio novo. Leva ao endereço novo com o mesmo caminho, ? e #.
+   LEVA=1 (só a ponte do site de proposta, aberta na raiz ou em perguntas/): leva junto, no #, rs-local, rs-perg e rs-sel deste navegador,
+   do jeito que estão (rs-local continua cifrado com a senha do Ramom). O endereço novo nunca sobrescreve (ponte/receber.js). Nada é apagado aqui.
+   - um # que já começa com rsmig1. (pacote montado por outra pessoa) não é repassado;
+   - pacote maior que o limite: não manda nada e oferece "Baixar cópia de segurança";
+   - ?copia (rota de resgate): não sai daqui; mostra "Baixar cópia de segurança" e o link para o endereço novo;
+   - se o endereço novo não abrir em cerca de 3 s, mostra a mesma seção (baixar e continuar). O "Continuar" (e o link de "Abrindo…")
+     leva o mesmo endereço que a ponte estava abrindo, com o pacote quando há pacote (rodada A3/D2-3): tocar nele não perde os dados.
+   Rodada A5 (P1): "perguntas" com ou sem barra, em qualquer caixa, vira "perguntas/" e a comparação depois é exata.
+   Rodada A4 (D9): o começo do caminho (BASE) é comparado sem diferenciar maiúsculas; index.html em qualquer pasta vira a pasta; "perguntas"
+   sem barra vira "perguntas/" (e leva os dados); ?copia com outros parâmetros mantém os outros no "Continuar". Pacote grande demais sem
+   rs-local (só rs-sel ou rs-perg de um cliente): segue sem pacote, sem o texto de "grande demais". */
+(function () {
+  var NOVO = 'https://proposta.ramomfilms.com/', BASE = '/ramom-orcamentos/', LEVA = 1, LIMITE = 1000000;
+  var CH = /^rs-(local|perg|sel)$/;
+  var p = location.pathname, pl = p.toLowerCase(), bl = BASE.toLowerCase();
+  var resto = pl.indexOf(bl) === 0 ? p.slice(BASE.length) : pl === bl.slice(0, -1) ? '' : p.replace(/^\/+/, '');
+  resto = resto.replace(/(^|\/)index\.html$/i, '$1');
+  if (/^perguntas\/?$/i.test(resto)) resto = 'perguntas/';
+  var copia = false, busca = location.search;
+  if (LEVA && /(^\?|&)copia(=|&|$)/.test(busca)) { copia = true; busca = busca.replace(/^\?/, '').split('&').filter(function (x) { return x && !/^copia(=|$)/.test(x) }).join('&'); busca = busca ? '?' + busca : '' }
+  var alvo = NOVO + resto + busca, h = location.hash.replace(/^#/, '');
+  if (/^rsmig1\./.test(h)) h = '';
+  var fim = alvo + (h ? '#' + h : ''), k = {}, tem = false;
+  window.__ponte = { alvo: fim };
+  if (LEVA) try { for (var i = 0; i < localStorage.length; i++) { var n = localStorage.key(i); if (CH.test(n)) { k[n] = localStorage.getItem(n); tem = true } } } catch (e) { }
+  window.__ponte.local = k['rs-local'] || null;
+  if (copia) return mostra('copia');
+  if (LEVA && tem && (resto === '' || resto === 'perguntas/')) {
+    var b = b64(new TextEncoder().encode(JSON.stringify({ v: 1, k: k }))), u = alvo + '#rsmig1.' + b.length + '.' + crc32(b) + '.' + b + '!' + h;
+    window.__ponte.tamanho = u.length;
+    if (u.length > LIMITE) { if (!k['rs-local']) return vai(fim); window.__ponte.grande = true; return mostra('grande') }
+    return vai(u);
+  }
+  vai(fim);
+  // sai só com a página montada: navegar durante a leitura faz o navegador parar de montá-la, e a reserva abaixo ficaria sem onde aparecer
+  function vai(x) { window.__ponte.ida = x; pronto(function () { var a = document.querySelector('#ir a'); if (a) a.href = x; setTimeout(function () { window.__ponte.esperou = true; mostra('espera') }, 3000); location.replace(x) }) }
+  function pronto(f) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f() }
+  function b64(a) { var s = '', T = 0x8000; for (var i = 0; i < a.length; i += T) s += String.fromCharCode.apply(null, a.subarray(i, i + T)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }
+  function crc32(s) {
+    var c, t = [], x = -1;
+    for (var a = 0; a < 256; a++) { c = a; for (var j = 0; j < 8; j++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[a] = c >>> 0 }
+    for (var q = 0; q < s.length; q++) x = t[(x ^ s.charCodeAt(q)) & 255] ^ (x >>> 8);
+    return ((x ^ -1) >>> 0).toString(16);
+  }
+  function mostra(modo) {
+    if (document.readyState === 'loading') return document.addEventListener('DOMContentLoaded', function () { mostra(modo) });
+    window.__ponte.modo = modo;
+    document.getElementById('ir').hidden = true; document.getElementById('mais').hidden = false;
+    ['grande', 'espera', 'copia'].forEach(function (m) { document.getElementById('t-' + m).hidden = m !== modo });
+    var bt = document.getElementById('baixar'), sem = document.getElementById('sem'), d = new Date(), dia = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    var tem = !!window.__ponte.local;
+    bt.hidden = document.getElementById('passos').hidden = document.getElementById('t-nada').hidden = !tem; sem.hidden = !(modo === 'copia' && !tem);
+    if (modo === 'copia' && !tem) document.getElementById('t-copia').hidden = true;
+    bt.onclick = function () {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([window.__ponte.local], { type: 'application/json' }));
+      a.download = 'propostas-copia-' + dia + '.json'; document.body.appendChild(a); a.click(); a.remove();
+    };
+    // rodada A5 (PT-A5-4): sem #, o "Continuar" dos modos grande e copia leva direto à área (o passo 2 manda restaurar lá)
+    document.getElementById('seguir').href = (modo === 'espera' && window.__ponte.ida) || (tem && !h ? (resto === '' ? alvo : NOVO) + '#estudio' : fim);
+  }
+  document.addEventListener('DOMContentLoaded', function () { var a = document.querySelector('#ir a'); if (a && !window.__ponte.ida) a.href = fim });
+})();
+</script>
+<style>body{margin:0;background:#0C0D12;color:#F4F0E9;font:16px/1.5 system-ui,sans-serif}main{max-width:34rem;margin:0 auto;padding:12vh 20px}h1{font-size:1.4rem;margin:0 0 .6em}a{color:#E3C663}.b{display:inline-block;margin:.4em .6em .4em 0;padding:.7em 1.1em;border-radius:8px;border:0;background:#E3C663;color:#0C0D12;font:600 1rem system-ui,sans-serif;text-decoration:none;cursor:pointer}.b.g{background:none;color:#E3C663;border:1px solid #E3C663}ol{padding-left:1.2em}[hidden]{display:none!important}</style>
+</head>
+<body>
+<main>
+<h1>O site mudou de endereço</h1>
+<p id="ir">Agora ele fica em <a href="https://proposta.ramomfilms.com/">proposta.ramomfilms.com</a>. Abrindo…</p>
+<section id="mais" hidden>
+<p id="t-grande" hidden>Os dados da sua área neste aparelho são grandes demais para irem sozinhos ao endereço novo. Nada foi enviado e nada foi apagado daqui.</p>
+<p id="t-espera" hidden>O endereço novo ainda não abriu.<span id="t-nada" hidden> Nada foi apagado daqui.</span></p>
+<p id="t-copia" hidden>Aqui você baixa uma cópia de segurança da área do profissional que está neste navegador. Nada foi enviado e nada foi apagado daqui.</p>
+<p id="sem" hidden>Não há dados da área neste navegador. Se você usava a área em outro navegador deste aparelho, abra este mesmo endereço nele.</p>
+<ol id="passos" hidden>
+<li>Baixe a cópia de segurança: <br><button type="button" class="b" id="baixar">Baixar cópia de segurança</button></li>
+<li>Toque em “Continuar para o endereço novo”. Na área do profissional, toque em “Restaurar de um arquivo”, escolha o arquivo que você baixou e entre com a sua senha de sempre. Se já havia uma área lá, ela fica guardada no aparelho.</li>
+</ol>
+<p><a class="b g" id="seguir" href="https://proposta.ramomfilms.com/">Continuar para o endereço novo</a></p>
+</section>
+</main>
+</body>
+</html>
